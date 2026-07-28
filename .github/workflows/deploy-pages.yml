@@ -32,6 +32,18 @@ jobs:
       - name: Build site
         run: npm run build
 
+      - name: Fix spotlight image for GitHub Pages
+        run: |
+          mkdir -p dist/assets
+          cp src/assets/images/cat_hero_banner_1785206267670.jpg dist/assets/maine-coon-spotlight.jpg
+          find dist/assets -type f -name '*.js' -exec sed -i 's#"/src/assets/images/cat_hero_banner_1785206267670.jpg"#"./assets/maine-coon-spotlight.jpg"#g' {} +
+
+      - name: Verify static build
+        run: |
+          test -f dist/index.html
+          test -f dist/assets/maine-coon-spotlight.jpg
+          ! grep -R '"/src/assets/images/cat_hero_banner_1785206267670.jpg"' dist/assets --include='*.js'
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
