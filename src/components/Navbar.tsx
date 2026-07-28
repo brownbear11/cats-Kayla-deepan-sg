@@ -1,9 +1,11 @@
 import React from 'react';
 import { Heart, Sparkles } from 'lucide-react';
 
+type AppTab = 'explorer' | 'gallery' | 'compare' | 'about' | 'quiz' | 'ask';
+
 interface NavbarProps {
-  activeTab: 'explorer' | 'gallery' | 'compare' | 'quiz' | 'ask';
-  setActiveTab: (tab: 'explorer' | 'gallery' | 'compare' | 'quiz' | 'ask') => void;
+  activeTab: AppTab;
+  setActiveTab: (tab: AppTab) => void;
   favoritesCount: number;
   onOpenFavorites: () => void;
 }
@@ -18,30 +20,29 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'explorer', label: 'Encyclopaedia' },
     { id: 'gallery', label: 'Galleries' },
     { id: 'compare', label: 'Comparison' },
+    { id: 'about', label: 'About Me' },
     { id: 'quiz', label: 'Quizzes' },
     { id: 'ask', label: 'Ask Meow AI' },
   ] as const;
 
   return (
     <header className="sticky top-0 z-40 bg-[#FAF0F3]/90 backdrop-blur-md border-b border-[#1A1A1A]/10 text-[#1A1A1A]">
-      <div className="max-w-7xl mx-auto px-6 sm:px-10">
-        <div className="flex items-center justify-between h-18">
-          {/* Logo & Branding */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-18 gap-4">
           <div
             onClick={() => setActiveTab('explorer')}
-            className="flex items-center gap-3 cursor-pointer group"
+            className="flex items-center gap-3 cursor-pointer group min-w-0"
             id="app-header-logo"
           >
-            <span className="font-serif italic text-2xl sm:text-3xl font-bold tracking-tight text-[#1A1A1A] group-hover:opacity-80 transition-opacity">
+            <span className="font-serif italic text-xl sm:text-3xl font-bold tracking-tight text-[#1A1A1A] group-hover:opacity-80 transition-opacity whitespace-nowrap">
               Kayla's Cat Studio
             </span>
-            <span className="hidden sm:inline-block text-[10px] uppercase tracking-[0.25em] font-semibold text-[#A59F8E] pl-2 border-l border-[#1A1A1A]/10">
+            <span className="hidden xl:inline-block text-[10px] uppercase tracking-[0.25em] font-semibold text-[#A59F8E] pl-2 border-l border-[#1A1A1A]/10">
               Feline Archives
             </span>
           </div>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-8">
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-7">
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
@@ -49,7 +50,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   key={item.id}
                   id={`nav-tab-${item.id}`}
                   onClick={() => setActiveTab(item.id)}
-                  className={`text-xs font-semibold uppercase tracking-widest transition-all py-1.5 relative ${
+                  className={`text-[11px] font-semibold uppercase tracking-widest transition-all py-1.5 relative whitespace-nowrap ${
                     isActive
                       ? 'text-[#1A1A1A] font-bold border-b-2 border-[#1A1A1A]'
                       : 'text-[#1A1A1A]/60 hover:text-[#1A1A1A]'
@@ -68,8 +69,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             })}
           </nav>
 
-          {/* Right Actions: Favorites & Lang Pill */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
             <button
               id="favorites-button"
               onClick={onOpenFavorites}
@@ -88,34 +88,30 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </span>
               )}
             </button>
-
-            <div className="hidden lg:flex w-8 h-8 rounded-full border border-[#1A1A1A]/20 items-center justify-center text-[10px] font-bold tracking-wider text-[#1A1A1A]/70">
-              EN
-            </div>
           </div>
         </div>
 
-        {/* Mobile Sub-Navigation Bar */}
-        <div className="md:hidden flex items-center justify-around border-t border-[#1A1A1A]/10 py-2">
-          {navItems.map((item) => {
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                className={`text-[11px] uppercase tracking-wider font-semibold px-2 py-1 transition-colors ${
-                  isActive
-                    ? 'text-[#1A1A1A] font-bold border-b border-[#1A1A1A]'
-                    : 'text-[#1A1A1A]/60 hover:text-[#1A1A1A]'
-                }`}
-              >
-                {item.label.split(' ')[0]}
-              </button>
-            );
-          })}
+        <div className="lg:hidden border-t border-[#1A1A1A]/10 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex items-center gap-5 min-w-max px-1 py-2.5">
+            {navItems.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveTab(item.id)}
+                  className={`text-[10px] uppercase tracking-wider font-semibold py-1 transition-colors whitespace-nowrap ${
+                    isActive
+                      ? 'text-[#1A1A1A] font-bold border-b border-[#1A1A1A]'
+                      : 'text-[#1A1A1A]/60 hover:text-[#1A1A1A]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </header>
   );
 };
-
