@@ -85,7 +85,7 @@ export const BreedExplorer: React.FC<BreedExplorerProps> = ({
               <h1 className="font-serif text-4xl sm:text-6xl lg:text-7xl leading-[0.92] tracking-tighter text-[#1A1A1A]">
                 Kayla's <br />
                 <span className="italic font-serif font-normal">Cat</span> <br />
-                Archive
+                Studio
               </h1>
             </div>
 
