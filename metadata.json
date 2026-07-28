@@ -1,0 +1,6 @@
+{
+  "name": "Kayla's Cat Studio",
+  "description": "Kayla's Cat Studio — An interactive feline encyclopedia, photo gallery, breed comparisons, and AI matchmaker recommendations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
