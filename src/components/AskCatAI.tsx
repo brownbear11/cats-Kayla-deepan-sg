@@ -2,10 +2,45 @@ import React, { useState } from 'react';
 import { ChatMessage, CatBreed } from '../types';
 import { Sparkles, Send, Cat, User, Lightbulb, RefreshCw } from 'lucide-react';
 
+type PuterChatResponse =
+  | string
+  | {
+      text?: string;
+      message?: {
+        content?: string | Array<{ text?: string }>;
+      };
+    };
+
+declare global {
+  interface Window {
+    puter?: {
+      ai?: {
+        chat: (prompt: string, options?: Record<string, unknown>) => Promise<PuterChatResponse>;
+      };
+    };
+  }
+}
+
 interface AskCatAIProps {
   breeds: CatBreed[];
   initialBreedQuestion?: string;
 }
+
+const extractAnswer = (response: PuterChatResponse): string => {
+  if (typeof response === 'string') return response;
+  if (typeof response?.text === 'string') return response.text;
+
+  const content = response?.message?.content;
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => part?.text || '')
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  return '';
+};
 
 export const AskCatAI: React.FC<AskCatAIProps> = ({ breeds, initialBreedQuestion }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -46,33 +81,46 @@ export const AskCatAI: React.FC<AskCatAIProps> = ({ breeds, initialBreedQuestion
     setIsLoading(true);
 
     try {
-      const res = await fetch('/api/gemini/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question: query,
-          breedContext: selectedBreedContext,
-        }),
-      });
+      const puterChat = window.puter?.ai?.chat;
+      if (!puterChat) {
+        throw new Error('Puter AI did not load.');
+      }
 
-      const data = await res.json();
+      const breedLine = selectedBreedContext
+        ? `The user is asking in the context of the ${selectedBreedContext} cat breed.`
+        : 'The user has not selected a specific cat breed.';
+
+      const prompt = `You are Felis Assistant, a warm and accurate cat breed and cat-care guide for Kayla's Cat Studio.
+
+${breedLine}
+
+User question: ${query}
+
+Give a concise, helpful answer in plain text with short paragraphs or bullet points. Do not use markdown tables. Avoid presenting veterinary guidance as a diagnosis. For urgent symptoms, poisoning, breathing difficulty, severe injury, inability to urinate, or prolonged refusal to eat, advise contacting a veterinarian promptly.`;
+
+      const response = await puterChat(prompt);
+      const answer = extractAnswer(response).trim();
+
+      if (!answer) {
+        throw new Error('The AI returned an empty response.');
+      }
 
       const aiMsg: ChatMessage = {
         id: `a-${Date.now()}`,
         role: 'assistant',
-        text: data.answer || "My apologies, I could not synthesize a response at this moment.",
+        text: answer,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
 
       setMessages((prev) => [...prev, aiMsg]);
-    } catch (e) {
-      console.error('Error sending message:', e);
+    } catch (error) {
+      console.error('Error sending message:', error);
       setMessages((prev) => [
         ...prev,
         {
           id: `a-${Date.now()}`,
           role: 'assistant',
-          text: 'An error occurred while consulting the feline archive. Please try again shortly.',
+          text: 'I could not reach the AI service. Please allow the Puter sign-in window if one appears, then try again.',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         },
       ]);
@@ -83,7 +131,6 @@ export const AskCatAI: React.FC<AskCatAIProps> = ({ breeds, initialBreedQuestion
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      {/* Editorial Header Banner */}
       <div className="bg-[#EFEEE8] border border-[#1A1A1A]/10 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-[#1A1A1A] flex items-center justify-center text-white">
@@ -92,12 +139,11 @@ export const AskCatAI: React.FC<AskCatAIProps> = ({ breeds, initialBreedQuestion
           <div>
             <h2 className="font-serif text-3xl font-bold text-[#1A1A1A]">Felis Intelligence Consultation</h2>
             <p className="text-xs text-[#1A1A1A]/70 mt-0.5">
-              Powered by Gemini 3.6 Flash for instant, specialized feline guidance.
+              AI guidance delivered through Puter. First use may request a quick sign-in.
             </p>
           </div>
         </div>
 
-        {/* Optional Breed Context Selector */}
         <div className="flex items-center gap-2 bg-white p-2.5 rounded-2xl border border-[#1A1A1A]/15 shadow-sm">
           <span className="text-[10px] uppercase tracking-wider text-[#A59F8E] font-bold">Focus Breed:</span>
           <select
@@ -106,48 +152,46 @@ export const AskCatAI: React.FC<AskCatAIProps> = ({ breeds, initialBreedQuestion
             className="bg-[#EFEEE8] text-[#1A1A1A] text-xs font-semibold rounded-lg px-3 py-1 focus:outline-none"
           >
             <option value="">General Query</option>
-            {breeds.map((b) => (
-              <option key={b.id} value={b.name}>
-                {b.name}
+            {breeds.map((breed) => (
+              <option key={breed.id} value={breed.name}>
+                {breed.name}
               </option>
             ))}
           </select>
         </div>
       </div>
 
-      {/* Main Chat Box */}
       <div className="bg-white border border-[#1A1A1A]/10 rounded-3xl overflow-hidden shadow-xl flex flex-col h-[550px]">
-        {/* Messages List */}
-        <div className="flex-1 p-6 overflow-y-auto space-y-4 bg-[#F9F8F4]">
-          {messages.map((msg) => (
+        <div className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-4 bg-[#F9F8F4]">
+          {messages.map((message) => (
             <div
-              key={msg.id}
-              className={`flex gap-3 max-w-[85%] ${
-                msg.role === 'user' ? 'ml-auto flex-row-reverse' : ''
+              key={message.id}
+              className={`flex gap-3 max-w-[92%] sm:max-w-[85%] ${
+                message.role === 'user' ? 'ml-auto flex-row-reverse' : ''
               }`}
             >
               <div
                 className={`w-9 h-9 rounded-2xl flex items-center justify-center flex-shrink-0 text-xs font-bold ${
-                  msg.role === 'user'
+                  message.role === 'user'
                     ? 'bg-[#1A1A1A] text-white'
                     : 'bg-[#EFEEE8] text-[#1A1A1A] border border-[#1A1A1A]/15'
                 }`}
               >
-                {msg.role === 'user' ? <User className="w-4 h-4" /> : <Cat className="w-4 h-4" />}
+                {message.role === 'user' ? <User className="w-4 h-4" /> : <Cat className="w-4 h-4" />}
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <div
-                  className={`p-4 rounded-2xl text-xs sm:text-sm leading-relaxed whitespace-pre-line shadow-sm ${
-                    msg.role === 'user'
+                  className={`p-4 rounded-2xl text-xs sm:text-sm leading-relaxed whitespace-pre-wrap break-words shadow-sm ${
+                    message.role === 'user'
                       ? 'bg-[#1A1A1A] text-white font-medium rounded-tr-none'
                       : 'bg-white border border-[#1A1A1A]/10 text-[#1A1A1A] rounded-tl-none'
                   }`}
                 >
-                  {msg.text}
+                  {message.text}
                 </div>
                 <span className="text-[9px] text-[#A59F8E] font-bold tracking-wider uppercase px-1 block text-right">
-                  {msg.timestamp}
+                  {message.timestamp}
                 </span>
               </div>
             </div>
@@ -166,24 +210,22 @@ export const AskCatAI: React.FC<AskCatAIProps> = ({ breeds, initialBreedQuestion
           )}
         </div>
 
-        {/* Suggested Prompt Chips */}
-        <div className="px-6 py-2 bg-[#EFEEE8] border-t border-[#1A1A1A]/10 flex items-center gap-2 overflow-x-auto">
+        <div className="px-4 sm:px-6 py-2 bg-[#EFEEE8] border-t border-[#1A1A1A]/10 flex items-center gap-2 overflow-x-auto">
           <span className="text-[10px] font-bold uppercase tracking-wider text-[#A59F8E] flex items-center gap-1 flex-shrink-0">
             <Lightbulb className="w-3.5 h-3.5 text-[#1A1A1A]" /> Suggested:
           </span>
-          {suggestedPrompts.map((p, idx) => (
+          {suggestedPrompts.map((prompt) => (
             <button
-              key={idx}
-              onClick={() => handleSendMessage(p)}
+              key={prompt}
+              onClick={() => handleSendMessage(prompt)}
               className="px-3 py-1 rounded-full bg-white hover:bg-[#F9F8F4] text-[#1A1A1A] text-xs font-semibold whitespace-nowrap border border-[#1A1A1A]/15 transition-colors"
             >
-              {p}
+              {prompt}
             </button>
           ))}
         </div>
 
-        {/* Input Bar */}
-        <div className="p-4 bg-white border-t border-[#1A1A1A]/10 flex items-center gap-3">
+        <div className="p-3 sm:p-4 bg-white border-t border-[#1A1A1A]/10 flex items-center gap-2 sm:gap-3">
           <input
             type="text"
             id="ask-ai-input-field"
@@ -192,17 +234,17 @@ export const AskCatAI: React.FC<AskCatAIProps> = ({ breeds, initialBreedQuestion
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleSendMessage();
             }}
-            placeholder="Inquire about cat breeds, care standards, or behavioral traits..."
-            className="flex-1 bg-[#EFEEE8] border border-[#1A1A1A]/15 rounded-xl px-4 py-3 text-[#1A1A1A] placeholder-[#1A1A1A]/40 text-xs sm:text-sm focus:outline-none focus:border-[#1A1A1A]"
+            placeholder="Ask about cat breeds, care, or behaviour..."
+            className="min-w-0 flex-1 bg-[#EFEEE8] border border-[#1A1A1A]/15 rounded-xl px-3 sm:px-4 py-3 text-[#1A1A1A] placeholder-[#1A1A1A]/40 text-xs sm:text-sm focus:outline-none focus:border-[#1A1A1A]"
           />
 
           <button
             id="send-ai-message-btn"
             onClick={() => handleSendMessage()}
             disabled={!inputText.trim() || isLoading}
-            className="px-5 py-3 rounded-xl bg-[#1A1A1A] hover:bg-[#1A1A1A]/80 text-white font-bold text-xs uppercase tracking-wider transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 shadow-md"
+            className="px-3 sm:px-5 py-3 rounded-xl bg-[#1A1A1A] hover:bg-[#1A1A1A]/80 text-white font-bold text-xs uppercase tracking-wider transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 shadow-md"
           >
-            <span>Transmit</span>
+            <span className="hidden sm:inline">Transmit</span>
             <Send className="w-3.5 h-3.5" />
           </button>
         </div>
